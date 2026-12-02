@@ -132,7 +132,9 @@ public class ClusterDotString {
 
 		if (entityPositionsExceptNormal.size() > 0) {
 			printRanks(Cluster.RANK_SOURCE, withPosition(EntityPosition.getInputs()), sb, stringBounder);
-			printRanks(Cluster.RANK_SINK, withPosition(EntityPosition.getOutputs()), sb, stringBounder);
+			final List<SvekNode> outputs = withPosition(EntityPosition.getOutputs());
+			if (PortoutRanking.print(cluster, outputs, sb, stringBounder) == false)
+				printRanks(Cluster.RANK_SINK, outputs, sb, stringBounder);
 			if (hasPort())
 				subgraphClusterNoLabel(sb, ID_EE);
 			else

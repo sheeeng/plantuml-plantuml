@@ -37,25 +37,25 @@ package net.sourceforge.plantuml.openiconic;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
 
-// ::comment when JAVA8
-import net.sourceforge.plantuml.teavm.c.EmbeddedFiles;
-// ::done
-
 import net.sourceforge.plantuml.FileFormatOption;
 import net.sourceforge.plantuml.UgDiagram;
 import net.sourceforge.plantuml.core.DiagramDescription;
 import net.sourceforge.plantuml.core.UmlSource;
-import net.sourceforge.plantuml.donors.PSystemDonors;
 import net.sourceforge.plantuml.klimt.geom.VerticalAlignment;
+import net.sourceforge.plantuml.klimt.shape.GraphicStrings;
 import net.sourceforge.plantuml.klimt.shape.TextBlock;
 import net.sourceforge.plantuml.klimt.shape.TextBlockHorizontal;
 import net.sourceforge.plantuml.preproc.PreprocessingArtifact;
 import net.sourceforge.plantuml.teavm.TeaVM;
+// ::comment when JAVA8
+import net.sourceforge.plantuml.teavm.c.EmbeddedFiles;
+// ::done
 
 public class PSystemListOpenIconic extends UgDiagram {
 
@@ -69,16 +69,36 @@ public class PSystemListOpenIconic extends UgDiagram {
 		lines.add("<i>Credit to");
 		lines.add("https://useiconic.com/open");
 		lines.add(" ");
+		for (String s : getNames())
+			lines.add("<&" + s + "> " + s);
+
+		final List<TextBlock> cols = getCols(lines, 7, 0);
+		return new TextBlockHorizontal(cols, VerticalAlignment.TOP);
+	}
+
+	public static List<TextBlock> getCols(List<String> lines, final int nbCol, final int reserved) throws IOException {
+		final List<TextBlock> result = new ArrayList<>();
+		final int maxLine = (lines.size() + (nbCol - 1) + reserved) / nbCol;
+		for (int i = 0; i < lines.size(); i += maxLine) {
+			final List<String> current = lines.subList(i, Math.min(lines.size(), i + maxLine));
+			result.add(GraphicStrings.createBlackOnWhite(current));
+		}
+		return result;
+	}
+
+	private List<String> getNames() throws IOException {
+		// ::comment when JAVA8
+		// The JS build has no class loader either: the names come from openiconic.js
+		if (TeaVM.isTeaVM() && TeaVM.isC() == false)
+			return OpenIconic.namesFromJs();
+		// ::done
+		final List<String> result = new ArrayList<>();
 		try (BufferedReader br = new BufferedReader(new InputStreamReader(getResourceAllTxt()))) {
 			String s = null;
-			while ((s = br.readLine()) != null) {
-				// lines.add("<&yen> " + s);
-				// System.err.println("s=" + s);
-				lines.add("<&" + s + "> " + s);
-			}
+			while ((s = br.readLine()) != null)
+				result.add(s);
 		}
-		final List<TextBlock> cols = PSystemDonors.getCols(lines, 7, 0);
-		return new TextBlockHorizontal(cols, VerticalAlignment.TOP);
+		return result;
 	}
 
 	private InputStream getResourceAllTxt() {
